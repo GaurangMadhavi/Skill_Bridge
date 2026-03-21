@@ -4,6 +4,21 @@ import TrackSelector from '../components/tracks/TrackSelector';
 
 export default function TrackSelectorPage() {
   const { allTracks, readinessScore } = useSkillBridgeStore();
+    const generateRoadmap = async () => {
+    const res = await fetch("http://localhost:5000/generate-roadmap", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        user_skills: ["Python", "React"],
+        role_skills: ["Python", "Machine Learning", "Deep Learning", "Statistics"]
+      })
+    });
+
+    const data = await res.json();
+    console.log(data);
+  };
 
   return (
     <motion.div
