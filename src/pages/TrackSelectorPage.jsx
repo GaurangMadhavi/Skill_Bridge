@@ -1,23 +1,35 @@
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 import useSkillBridgeStore from '../store/useSkillBridgeStore';
 import TrackSelector from '../components/tracks/TrackSelector';
 
 export default function TrackSelectorPage() {
   const { allTracks, readinessScore } = useSkillBridgeStore();
-    const generateRoadmap = async () => {
-    const res = await fetch("http://localhost:5000/generate-roadmap", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        user_skills: ["Python", "React"],
-        role_skills: ["Python", "Machine Learning", "Deep Learning", "Statistics"]
-      })
-    });
+  const [roadmapData, setRoadmapData] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-    const data = await res.json();
-    console.log(data);
+  const generateRoadmap = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/generate-roadmap", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          user_skills: ["Python", "React"],
+          role_skills: ["Python", "Machine Learning", "Deep Learning", "Statistics"]
+        })
+      });
+
+      const data = await res.json();
+      setRoadmapData(data);
+      console.log(data);
+    } catch (error) {
+      console.error("Error generating roadmap:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -43,6 +55,13 @@ export default function TrackSelectorPage() {
             Current readiness: <span className="font-semibold text-primary">{readinessScore}%</span> → <span className="font-semibold text-success">100%</span>
           </p>
         )}
+        <button
+          onClick={generateRoadmap}
+          disabled={loading}
+          className="mt-4 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/80 disabled:opacity-50"
+        >
+          {loading ? 'Generating...' : 'Generate AI Roadmap'}
+        </button>
       </div>
 
       {allTracks ? (
@@ -54,6 +73,34 @@ export default function TrackSelectorPage() {
             Complete the gap analysis first to generate learning tracks.
           </p>
         </div>
+      )}
+
+      {roadmapData && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="mt-12 bg-white/80 backdrop-blur-sm rounded-2xl p-6 border-2 border-primary/30"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <h2 className="text-2xl font-semibold text-text-base mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+            AI-Generated Roadmap
+          </h2>
+          <div className="mb-4">
+            <h3 className="text-lg font-medium text-text-base">Missing Skills:</h3>
+            <ul className="list-disc list-inside text-text-muted">
+              {roadmapData.missing_skills.map((skill, index) => (
+                <li key={index}>{skill}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-lg font-medium text-text-base">Roadmap:</h3>
+            <pre className="text-sm text-text-muted whitespace-pre-wrap bg-gray-100 p-4 rounded-lg overflow-auto max-h-96">
+              {roadmapData.roadmap}
+            </pre>
+          </div>
+        </motion.div>
       )}
     </motion.div>
   );
