@@ -22,7 +22,7 @@ export default function Login() {
     navigate('/admin');
   } else {
     // This MUST match the path in main.jsx exactly
-    navigate('/dashboard'); 
+    navigate('/upload'); 
   }
 }
     } catch (err) {

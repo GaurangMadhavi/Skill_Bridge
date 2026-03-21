@@ -1,17 +1,18 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard'; // Ensure this matches your filename
+import UploadPage from './pages/UploadPage';
 import Admin from './pages/Admin';
+import Tracks from './pages/Tracks'; // Added placeholder for your tracks page
 
 export default function App() {
   return (
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/upload" element={<UploadPage />} />
         <Route path="/admin" element={<Admin />} />
-        {/* Set a default redirect if page is blank */}
-        <Route path="*" element={<Login />} /> 
+        <Route path="/tracks" element={<Tracks />} />
+        <Route path="*" element={<Navigate to="/login" />} />
       </Routes>
     </Router>
   );

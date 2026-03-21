@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import axios from 'axios'; // Ensure axios is installed
 import FileDropzone from '../components/upload/FileDropzone';
-import ParsedPreview from '../components/upload/ParsedPreview';
 import useSkillBridgeStore from '../store/useSkillBridgeStore';
 import { parseDocuments, analyzeGap } from '../api/skillbridge';
 
 const LOADING_STEPS = [
   'Extracting skills from resume...',
-  'Reading job description...',
+  'Identifying target role...', // Added step
   'Calculating skill gap...',
 ];
 
@@ -18,7 +18,7 @@ export default function UploadPage() {
     resumeFile, setResumeFile, resumeText, setResumeText, clearResume,
     jdFile, setJdFile, jdText, setJdText, clearJd,
     setParsedData, setGapData,
-    isLoading, loadingStep, setLoading,
+    isLoading, setLoading,
   } = useSkillBridgeStore();
 
   const [currentLoadingIndex, setCurrentLoadingIndex] = useState(0);
@@ -31,39 +31,49 @@ export default function UploadPage() {
     });
 
   const handleAnalyze = async () => {
-    if (!resumeFile && !resumeText.trim()) return;
-    if (!jdFile && !jdText.trim()) return;
+    if ((!resumeFile && !resumeText.trim()) || (!jdFile && !jdText.trim())) return;
 
     try {
       setLoading(true, LOADING_STEPS[0]);
       setCurrentLoadingIndex(0);
 
-      // Get text from files if needed
-      let rText = resumeText;
-      let jText = jdText;
-      if (resumeFile && !resumeText) {
-        rText = await readFileAsText(resumeFile);
-        setResumeText(rText);
-      }
-      if (jdFile && !jdText) {
-        jText = await readFileAsText(jdFile);
-        setJdText(jText);
-      }
+      // 1. Text Extraction
+      let rText = resumeText || await readFileAsText(resumeFile);
+      let jText = jdText || await readFileAsText(jdFile);
+      if (resumeFile && !resumeText) setResumeText(rText);
+      if (jdFile && !jdText) setJdText(jText);
 
-      // Step 1: Parse
-      setCurrentLoadingIndex(0);
-      setLoading(true, LOADING_STEPS[0]);
+      // 2. Parse Documents
       const parseResult = await parseDocuments(rText, jText);
       setParsedData(parseResult);
 
-      // Step 2: Read JD
+      // 3. Role Detection & Backend Sync
       setCurrentLoadingIndex(1);
-      setLoading(true, LOADING_STEPS[1]);
-      await new Promise((r) => setTimeout(r, 800));
+      const roleWeights = {
+        "Web Designing": ["html", "css", "figma", "ui/ux", "tailwind"],
+        "Frontend Developer": ["react", "vue", "javascript", "typescript"],
+        "Java Developer": ["java", "spring boot", "hibernate", "maven"],
+        "Data Science": ["python", "pandas", "machine learning", "numpy"],
+        "Cloud Architect": ["aws", "azure", "gcp", "docker", "kubernetes"]
+      };
 
-      // Step 3: Gap analysis
+      let detectedRole = "Software Engineer"; 
+      let maxMatch = 0;
+      Object.entries(roleWeights).forEach(([role, keywords]) => {
+        const matches = keywords.filter(kw => jText.toLowerCase().includes(kw)).length;
+        if (matches > maxMatch) { maxMatch = matches; detectedRole = role; }
+      });
+
+      const userEmail = localStorage.getItem("userEmail");
+      if (userEmail) {
+        await axios.post('http://localhost:8000/api/save-user-role', {
+          email: userEmail,
+          role: detectedRole
+        });
+      }
+
+      // 4. Gap Analysis
       setCurrentLoadingIndex(2);
-      setLoading(true, LOADING_STEPS[2]);
       const gapResult = await analyzeGap(parseResult.skills_resume, parseResult.skills_jd);
       setGapData(gapResult);
 
@@ -75,10 +85,9 @@ export default function UploadPage() {
     }
   };
 
-  const canAnalyze =
-    (resumeFile || resumeText.trim()) && (jdFile || jdText.trim());
+  const canAnalyze = (resumeFile || resumeText.trim()) && (jdFile || jdText.trim());
 
-  return (
+ return (
     <div className="relative">
       {/* Loading Overlay */}
       <AnimatePresence>
