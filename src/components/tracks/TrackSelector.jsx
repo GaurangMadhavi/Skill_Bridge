@@ -43,7 +43,7 @@ const TRACK_META = {
 /**
  * Track selector with three cards and comparison Gantt strip.
  */
-export default function TrackSelector() {
+export default function TrackSelector({ onSelect }) {
   const navigate = useNavigate();
   const { allTracks, setSelectedTrack, setPathwayData } = useSkillBridgeStore();
 
@@ -58,9 +58,14 @@ export default function TrackSelector() {
   }, [allTracks]);
 
   const handleSelect = (trackKey) => {
-    setSelectedTrack(trackKey);
-    setPathwayData({ modules: allTracks[trackKey] });
-    navigate('/pathway');
+    if (onSelect) {
+      onSelect(trackKey);
+    } else {
+      // Fallback to original logic
+      setSelectedTrack(trackKey);
+      setPathwayData({ modules: allTracks[trackKey] });
+      navigate('/pathway');
+    }
   };
 
   // Compute max weeks for Gantt scaling

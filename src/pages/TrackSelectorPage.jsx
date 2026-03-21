@@ -1,9 +1,49 @@
 import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useSkillBridgeStore from '../store/useSkillBridgeStore';
 import TrackSelector from '../components/tracks/TrackSelector';
+import RoadmapDisplay from '../components/roadmap/RoadmapDisplay';
 
 export default function TrackSelectorPage() {
-  const { allTracks, readinessScore } = useSkillBridgeStore();
+  const navigate = useNavigate();
+  const { allTracks, readinessScore, skillsResume, skillsJd, setSelectedTrack, setPathwayData, setAiRoadmap } = useSkillBridgeStore();
+  const [roadmapData, setRoadmapData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const generateRoadmap = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/generate-roadmap", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          user_skills: skillsResume,
+          role_skills: skillsJd
+        })
+      });
+
+      const data = await res.json();
+      setRoadmapData(data);
+      setAiRoadmap(data);
+      console.log("LLM roadmap ready", data);
+      return data;
+    } catch (error) {
+      console.error("Error generating roadmap:", error);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTrackSelect = async (trackKey) => {
+    await generateRoadmap();
+    setSelectedTrack(trackKey);
+    setPathwayData({ modules: allTracks[trackKey] });
+    navigate('/pathway');
+  };
 
   return (
     <motion.div
@@ -31,7 +71,7 @@ export default function TrackSelectorPage() {
       </div>
 
       {allTracks ? (
-        <TrackSelector />
+        <TrackSelector onSelect={handleTrackSelect} />
       ) : (
         <div className="text-center py-16">
           <p className="text-text-hint text-lg">No track data yet.</p>
@@ -40,6 +80,8 @@ export default function TrackSelectorPage() {
           </p>
         </div>
       )}
+
+      {roadmapData && <RoadmapDisplay roadmapData={roadmapData} />}
     </motion.div>
   );
 }

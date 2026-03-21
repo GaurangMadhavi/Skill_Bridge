@@ -54,9 +54,11 @@ const useSkillBridgeStore = create((set, get) => ({
   // ─── Tracks (v2) ───
   allTracks: null,
   selectedTrack: 'medium',
+  aiRoadmap: null,
 
   setAllTracks: (tracks) => set({ allTracks: tracks }),
   setSelectedTrack: (track) => set({ selectedTrack: track }),
+  setAiRoadmap: (roadmap) => set({ aiRoadmap: roadmap }),
 
   /** Get modules for the currently selected track */
   getActiveModules: () => {
