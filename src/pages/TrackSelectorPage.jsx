@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useSkillBridgeStore from '../store/useSkillBridgeStore';
 import TrackSelector from '../components/tracks/TrackSelector';
+import RoadmapDisplay from '../components/roadmap/RoadmapDisplay';
 
 export default function TrackSelectorPage() {
-  const { allTracks, readinessScore } = useSkillBridgeStore();
+  const navigate = useNavigate();
+  const { allTracks, readinessScore, skillsResume, skillsJd, setSelectedTrack, setPathwayData } = useSkillBridgeStore();
   const [roadmapData, setRoadmapData] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -17,8 +20,8 @@ export default function TrackSelectorPage() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          user_skills: ["Python", "React"],
-          role_skills: ["Python", "Machine Learning", "Deep Learning", "Statistics"]
+          user_skills: skillsResume,
+          role_skills: skillsJd
         })
       });
 
@@ -30,6 +33,13 @@ export default function TrackSelectorPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTrackSelect = async (trackKey) => {
+    await generateRoadmap();
+    setSelectedTrack(trackKey);
+    setPathwayData({ modules: allTracks[trackKey] });
+    navigate('/pathway');
   };
 
   return (
@@ -65,7 +75,7 @@ export default function TrackSelectorPage() {
       </div>
 
       {allTracks ? (
-        <TrackSelector />
+        <TrackSelector onSelect={handleTrackSelect} />
       ) : (
         <div className="text-center py-16">
           <p className="text-text-hint text-lg">No track data yet.</p>
@@ -75,33 +85,7 @@ export default function TrackSelectorPage() {
         </div>
       )}
 
-      {roadmapData && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mt-12 bg-white/80 backdrop-blur-sm rounded-2xl p-6 border-2 border-primary/30"
-          style={{ boxShadow: 'var(--shadow-card)' }}
-        >
-          <h2 className="text-2xl font-semibold text-text-base mb-4" style={{ fontFamily: 'var(--font-display)' }}>
-            AI-Generated Roadmap
-          </h2>
-          <div className="mb-4">
-            <h3 className="text-lg font-medium text-text-base">Missing Skills:</h3>
-            <ul className="list-disc list-inside text-text-muted">
-              {roadmapData.missing_skills.map((skill, index) => (
-                <li key={index}>{skill}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-lg font-medium text-text-base">Roadmap:</h3>
-            <pre className="text-sm text-text-muted whitespace-pre-wrap bg-gray-100 p-4 rounded-lg overflow-auto max-h-96">
-              {roadmapData.roadmap}
-            </pre>
-          </div>
-        </motion.div>
-      )}
+      {roadmapData && <RoadmapDisplay roadmapData={roadmapData} />}
     </motion.div>
   );
 }
