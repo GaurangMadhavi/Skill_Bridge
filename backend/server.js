@@ -18,21 +18,34 @@ app.post("/generate-roadmap", async (req, res) => {
   const missing_skills = getMissingSkills(user_skills, role_skills);
 
   const prompt = `
+You are an AI career roadmap generator.
+
+Given:
 User Skills: ${user_skills}
-Required Skills: ${role_skills}
+Target Role Skills: ${role_skills}
 Missing Skills: ${missing_skills}
 
-Generate:
-1. 8-week roadmap
-2. 6-week roadmap
-3. 4-week roadmap
+Generate EXACTLY this JSON format (no extra text):
 
-Each must include:
-- Weekly breakdown
-- Topics
-- Realistic plan
+{
+  "roadmaps": {
+    "8_weeks": [
+      {"week": 1, "topic": "...", "description": "..."}
+    ],
+    "6_weeks": [
+      {"week": 1, "topic": "...", "description": "..."}
+    ],
+    "4_weeks": [
+      {"week": 1, "topic": "...", "description": "..."}
+    ]
+  }
+}
 
-Return JSON only.
+Rules:
+- Only JSON output
+- No explanation
+- No markdown
+- No text outside JSON
 `;
 
   try {
@@ -50,9 +63,30 @@ Return JSON only.
 
     const data = await response.json();
 
+    // 🔥 CLEAN LLM OUTPUT
+    const raw = data.response;
+
+    // Remove markdown blocks like ```json ```
+    let cleaned = raw.replace(/```json|```/g, "");
+
+    // Extract only JSON part
+    const jsonStart = cleaned.indexOf("{");
+    const jsonEnd = cleaned.lastIndexOf("}") + 1;
+
+    let jsonString = cleaned.slice(jsonStart, jsonEnd);
+
+    let roadmapData;
+
+    try {
+      roadmapData = JSON.parse(jsonString);
+    } catch (err) {
+      console.error("JSON Parse Error:", err);
+      roadmapData = { error: "Invalid JSON from LLM", raw };
+    }
+
     res.json({
       missing_skills,
-      roadmap: data.response
+      ...roadmapData
     });
 
   } catch (err) {
