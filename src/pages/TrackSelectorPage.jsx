@@ -7,7 +7,7 @@ import RoadmapDisplay from '../components/roadmap/RoadmapDisplay';
 
 export default function TrackSelectorPage() {
   const navigate = useNavigate();
-  const { allTracks, readinessScore, skillsResume, skillsJd, setSelectedTrack, setPathwayData } = useSkillBridgeStore();
+  const { allTracks, readinessScore, skillsResume, skillsJd, setSelectedTrack, setPathwayData, setAiRoadmap } = useSkillBridgeStore();
   const [roadmapData, setRoadmapData] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,9 +27,12 @@ export default function TrackSelectorPage() {
 
       const data = await res.json();
       setRoadmapData(data);
-      console.log(data);
+      setAiRoadmap(data);
+      console.log("LLM roadmap ready", data);
+      return data;
     } catch (error) {
       console.error("Error generating roadmap:", error);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -65,13 +68,6 @@ export default function TrackSelectorPage() {
             Current readiness: <span className="font-semibold text-primary">{readinessScore}%</span> → <span className="font-semibold text-success">100%</span>
           </p>
         )}
-        <button
-          onClick={generateRoadmap}
-          disabled={loading}
-          className="mt-4 px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/80 disabled:opacity-50"
-        >
-          {loading ? 'Generating...' : 'Generate AI Roadmap'}
-        </button>
       </div>
 
       {allTracks ? (
