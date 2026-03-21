@@ -1,0 +1,13 @@
+{
+  "skills": [
+    "Python", "JavaScript", "React", "Node.js",
+    "SQL", "Machine Learning", "Deep Learning",
+    "Data Structures", "Docker", "Kubernetes", "AWS", "Git",
+    "REST API", "TypeScript", "Java", "C++", "Linux",
+    "MongoDB", "Redis", "Elasticsearch", "GraphQL",
+    "CI/CD", "Agile", "Scrum", "Project Management",
+    "Communication", "Leadership", "Problem Solving",
+    "Data Analysis", "Statistics", "Excel", "Tableau",
+    "PowerBI", "Hadoop", "Spark", "Kafka", "Apache Airflow"
+  ]
+} 
